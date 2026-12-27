@@ -1,0 +1,7 @@
+{
+  "name": "atm-das-reader",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only BMW ATM2 DAS provisioning reader UI for MGU ID7",
+  "scripts": { "check": "node --check app.js" }
+}
