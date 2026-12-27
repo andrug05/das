@@ -1,0 +1,29 @@
+{
+  "id": "atm_das_reader",
+  "version": "0.2.0",
+  "title": "ATM DAS Reader",
+  "loggingId": "DASR",
+  "vendor": "custom",
+  "description": "Read-only проверка доступности ATM DAS storage bridge. Не выполняет запись Provisioning.",
+  "mguHmi": ["ID7"],
+  "signals": {
+    "de.bmw.infotainment.telematic.ecall.ProvisioningTelematicECU": {
+      "_instances": "1",
+      "_optional": "Passive availability probe only; no methods invoked"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "ATM DAS Reader",
+      "graphic": "VIEW",
+      "buttons": [
+        ["CHECK", "Проверить ATM"],
+        ["READ", "Прочитать DAS"],
+        ["SAVE", "Сохранить"]
+      ]
+    }
+  ],
+  "settings": []
+}
