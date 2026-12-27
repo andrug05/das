@@ -30,7 +30,7 @@ The method:
 4. If the returned byte array is non-null and non-empty, converts it to a Java String and calls `OtaDatabase.write(data, "/tmp/myDas.xml")`.
 5. If empty, logs `DAS file is not present`.
 
-The method does not return the DAS bytes as the injection result; it returns an InjectionResultEnum.
+**The injection method initializes its result to `InjectionResultEnum.OK` and returns it either way.** Therefore a successful injection return is not proof that the SSM transfer completed or that a DAS file was saved. The method does not return DAS bytes to its caller.
 
 ## Important asynchronous detail
 
