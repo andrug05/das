@@ -2,7 +2,7 @@
 
 Отдельное приложение MGU ID7 для безопасного чтения сохранённого DAS Provisioning из BMW ATM2.
 
-## Состояние v0.2.0
+## Состояние v0.2.0 — исследовательский прототип
 
 Добавлен пассивный SOME/IP probe сервиса `ProvisioningTelematicECU` (instance 1). Он проверяет только доступность интерфейса и не вызывает методов.
 
@@ -17,30 +17,34 @@
 - Чтение идёт через `SSMProxy(42).receive(...)`.
 - После этого тестовый код читает `DasDatabase.getRefDasDataBase()` и при наличии байтов сохраняет их в `/tmp/myDas.xml`.
 
-Обнаружен и общий внутренний диспетчер: `LatControlCommandProcessor.requestCallInjection(...)` → `LatConfigurator.getInjectionObj(...)` → `Injectable.inject(...)`. Но пока не найдено, как стороннее MGU-приложение может вызвать этот LogAndTrace control path.
+SSM-запрос асинхронный; Injection 7000 проверяет кэш почти сразу. Возвращаемый `OK` сам по себе не доказывает, что файл получен.
 
-**Важная особенность:** SSM-запрос асинхронный. Injection 7000 вызывает чтение и почти сразу проверяет кэш DAS; байткод не показывает ожидания завершения передачи. Поэтому тест может увидеть старое/пустое значение, если SSM ещё не вернул контейнер.
+## Новая зацепка: DLT
 
-Наличие Injection 7000 подтверждено только для исследованного MainApp 018.003.020. Установленная ранее версия пользователя — 016.002.020; её наличие пока не проверено.
+В ATM MainApp найдена JNI-интеграция DLT, регистрация приложения/контекста `CONF/PROV` и DLT injection callback. В образе присутствуют `dlt-daemon`, `dlt.conf` и DLT init scripts. Это потенциально даёт внешний диагностический путь к Injection 7000.
 
-Подробный разбор: [docs/INJECTION-7000.md](docs/INJECTION-7000.md).
+Но реальный порт/адрес ATM, доступность TCP с MGU и точное преобразование DLT payload в Java callback ещё не проверены. Поэтому добавлен только безопасный TCP connect-only probe: [dlt-probe.js](dlt-probe.js). Он ничего не отправляет после TCP handshake.
+
+Подробности: [docs/DLT-INJECTION-ROUTE.md](docs/DLT-INJECTION-ROUTE.md).
 
 ## MGU API cross-check
 
 - `ProvisioningTelematicECU` (service ID 45212): только `updateProvisioning(cause)`, без output.
 - Отдельный MGU `Provisioning` service: `getValueJSON`, `getValue`, `setFilterForProvisioningData` и `setProvisioning`. Это чтение фильтрованных MGU-параметров и операция записи, а не документ raw DAS.
 - `DiagSysInfraLogTrace` предоставляет статусы trace/core dump, но не вызов Injection.
+- `DiagSysInfraTestAutomation.SteuernSomeipTelegram` принимает ByteBuffer, но его назначение/маршрутизация не подтверждены; не используем как произвольный транспорт к ATM.
 
-## Безопасность
+## Версии и безопасность
+
+Байткодный анализ выполнен для ATM2 018.003.020. Установленная ранее версия пользователя — 016.002.020; её MainApp в Library не найден, поэтому Injection 7000 и DLT регистрацию на ней ещё надо проверить.
 
 Приложение не вызывает:
-- `updateProvisioning`;
-- `setProvisioning`;
+- `updateProvisioning` или `setProvisioning`;
 - `STEUERN_PROVISIONING_DATA`;
 - UDS RoutineControl `A020`;
 - `PROVISIONING_RESET`;
 - команды записи или переключения SIM.
 
-Кнопка «Прочитать DAS» остаётся отключённой до подтверждения точного MGU-доступного read-only транспорта и механизма ожидания ответа SSM.
+Кнопка «Прочитать DAS» остаётся отключённой до подтверждения реального транспорта и механизма ожидания завершения SSM.
 
 Файлы `index.html`/`app.js` — веб-прототип. Для установки через MGU Store требуется полноценная сборка OAP/TGZ в формате runtime MGU.
