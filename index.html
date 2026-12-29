@@ -12,20 +12,21 @@
     <header class="top">
       <div class="eyebrow">BMW ATM2 · MGU ID7</div>
       <h1>DAS Reader</h1>
-      <div class="version">Read-only · v0.1.0</div>
+      <div class="version">Read-only · ATM2 018.003.020</div>
     </header>
     <section class="card status-card">
-      <div class="row"><span class="label">Связь с ATM</span><span id="connection" class="pill warn">Не подключено</span></div>
+      <div class="row"><span class="label">Целевая прошивка</span><strong>018.003.020</strong></div>
+      <div class="row"><span class="label">Связь с ATM</span><span id="connection" class="pill warn">Bridge не подключён</span></div>
       <div class="row"><span class="label">DAS в ATM</span><strong id="dasState">Не проверен</strong></div>
       <div class="row"><span class="label">Размер</span><strong id="dasSize">—</strong></div>
       <div class="row"><span class="label">Последняя операция</span><strong id="lastOperation">—</strong></div>
     </section>
     <section class="actions">
-      <button id="readBtn" class="primary" type="button">Прочитать DAS из ATM</button>
+      <button id="readBtn" class="primary" type="button" disabled>Прочитать DAS из ATM</button>
       <button id="saveBtn" class="secondary" type="button" disabled>Сохранить XML</button>
-      <button id="refreshBtn" class="secondary" type="button">Проверить связь</button>
+      <button id="refreshBtn" class="secondary" type="button" disabled>Проверить связь</button>
     </section>
-    <section class="card result-card"><div class="section-title">Результат</div><pre id="preview">Ожидание. Подключите read-only ATM bridge.</pre></section>
+    <section class="card result-card"><div class="section-title">Результат</div><pre id="preview">Для 018.003.020 подтверждён внутренний SSM read path, но внешний MGU→ATM транспорт ещё не установлен. Кнопки чтения отключены, чтобы не отправлять неподтверждённые команды.</pre></section>
     <section class="card log-card"><div class="section-title">Журнал</div><ol id="log" aria-live="polite"><li>Приложение запущено. Команды записи отключены.</li></ol></section>
     <footer>Приложение не изменяет Provisioning и не выполняет запись в ATM.</footer>
   </main>
