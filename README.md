@@ -21,14 +21,14 @@ SSM-запрос асинхронный; Injection 7000 проверяет кэ�
 
 ## DLT и внутренние диагностические injections
 
-В ATM MainApp найдена JNI-интеграция DLT, регистрация приложения/контекста `CONF/PROV` и DLT injection callback. В образе присутствуют `dlt-daemon`, `dlt.conf` и DLT init scripts. Реальная сетевая доступность и wire-to-Java mapping не подтверждены.
+В ATM MainApp найдена JNI-интеграция DLT и регистрация `CONF/PROV`. Однако DLT callback зарегистрирован с ID `4097 (0x1001)`, а внутренние тестовые ID Java dispatcher — 5017/7000 и другие. Java callback передаёт полученный DLT service ID в dispatcher без видимого преобразования; native `libdltjni.so` отсутствует в архиве. Поэтому внешний вызов 5017/7000 через стандартный DLT-путь НЕ подтверждён. Инъекции не отправлялись.
 
 Важная новая находка: внутренний dispatcher содержит ID `5017` для чтения поля текущего default data profile. Он логирует запрошенное значение в DLT. Запрос `apn` потенциально read-only, но `username` и `password` тоже поддерживаются и логируются открытым текстом — их нельзя запрашивать. ID `5022` вызывает чтение списка профилей, но отбрасывает результат и не предоставляет его вызывающей стороне.
 
 **Ни один injection не отправлялся.** Регистрация native callback с числом `4097` не объясняет, как внешний DLT wire ID преобразуется в Java injection ID `5017` или `7000`. Не синтезируем пакет до подтверждения точной схемы и проверки версии 016.002.020.
 
 Подробности:
-- [DLT route and injection 7000](docs/DLT-INJECTION-ROUTE.md)
+- [DLT route, callback-ID mismatch and injection 7000](docs/DLT-INJECTION-ROUTE.md)
 - [Read-only profile APN injection path](docs/DLT-READONLY-PROFILE-PATH.md)
 
 ## Read-only SIM/APN и modem diagnostics
