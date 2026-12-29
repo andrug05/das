@@ -19,13 +19,17 @@
 
 SSM-запрос асинхронный; Injection 7000 проверяет кэш почти сразу. Возвращаемый `OK` сам по себе не доказывает, что файл получен.
 
-## Новая зацепка: DLT
+## DLT и внутренние диагностические injections
 
-В ATM MainApp найдена JNI-интеграция DLT, регистрация приложения/контекста `CONF/PROV` и DLT injection callback. В образе присутствуют `dlt-daemon`, `dlt.conf` и DLT init scripts. Это потенциально даёт внешний диагностический путь к Injection 7000.
+В ATM MainApp найдена JNI-интеграция DLT, регистрация приложения/контекста `CONF/PROV` и DLT injection callback. В образе присутствуют `dlt-daemon`, `dlt.conf` и DLT init scripts. Реальная сетевая доступность и wire-to-Java mapping не подтверждены.
 
-Но реальный порт/адрес ATM, доступность TCP с MGU и точное преобразование DLT payload в Java callback ещё не проверены. Поэтому добавлен только безопасный TCP connect-only probe: [dlt-probe.js](dlt-probe.js). Он ничего не отправляет после TCP handshake.
+Важная новая находка: внутренний dispatcher содержит ID `5017` для чтения поля текущего default data profile. Он логирует запрошенное значение в DLT. Запрос `apn` потенциально read-only, но `username` и `password` тоже поддерживаются и логируются открытым текстом — их нельзя запрашивать. ID `5022` вызывает чтение списка профилей, но отбрасывает результат и не предоставляет его вызывающей стороне.
 
-Подробности: [docs/DLT-INJECTION-ROUTE.md](docs/DLT-INJECTION-ROUTE.md).
+**Ни один injection не отправлялся.** Регистрация native callback с числом `4097` не объясняет, как внешний DLT wire ID преобразуется в Java injection ID `5017` или `7000`. Не синтезируем пакет до подтверждения точной схемы и проверки версии 016.002.020.
+
+Подробности:
+- [DLT route and injection 7000](docs/DLT-INJECTION-ROUTE.md)
+- [Read-only profile APN injection path](docs/DLT-READONLY-PROFILE-PATH.md)
 
 ## Read-only SIM/APN и modem diagnostics
 
@@ -34,9 +38,9 @@ SSM-запрос асинхронный; Injection 7000 проверяет кэ�
 - OEM RIL-запросы `DATA_PROFILE_LIST` и `DATA_PROFILE_GET`;
 - RIL-интерфейсы `getDataCallList()` и `getLastDataCallFailCause()`.
 
-Это внутренние ATM MainApp/RIL API, а не методы, опубликованные текущим MGU SOME/IP каталогом. Поэтому прямой вызов из JS-приложения пока невозможен и не имитируется. Пароли в диагностический отчёт включать нельзя.
+Это внутренние ATM MainApp/RIL API, а не методы, опубликованные текущим MGU SOME/IP каталогом. Поэтому прямой вызов из JS-приложения пока невозможен и не имитируется. Инъекция 5017 читает только APN из профиля модема, не из SIM EF напрямую. При DAS8 `usefromsim=true` профиль может быть заполнен значением SIM, но это не доказывает, что текущее значение не устарело.
 
-Технический разбор, включая поля отчёта и ограничения интеграции: [docs/READONLY-SIM-APN-MODEM-DIAGNOSTICS.md](docs/READONLY-SIM-APN-MODEM-DIAGNOSTICS.md).
+Технический разбор и схема будущего отчёта: [docs/READONLY-SIM-APN-MODEM-DIAGNOSTICS.md](docs/READONLY-SIM-APN-MODEM-DIAGNOSTICS.md).
 
 ## MGU API cross-check
 
@@ -47,14 +51,14 @@ SSM-запрос асинхронный; Injection 7000 проверяет кэ�
 
 ## Версии и безопасность
 
-Байткодный анализ выполнен для ATM2 018.003.020. Установленная ранее версия пользователя — 016.002.020; её MainApp в Library не найден, поэтому Injection 7000 и DLT регистрацию на ней ещё надо проверить.
+Байткодный анализ выполнен для ATM2 018.003.020. Установленная ранее версия пользователя — 016.002.020; её MainApp в Library не найден, поэтому injection IDs, DLT registration и APDU implementation на ней ещё надо проверить.
 
 Приложение не вызывает:
 - `updateProvisioning` или `setProvisioning`;
 - `STEUERN_PROVISIONING_DATA`;
 - UDS RoutineControl `A020`;
 - `PROVISIONING_RESET`;
-- команды записи профилей, настройки APN или переключения SIM.
+- injections, меняющие/создающие/удаляющие профили, переключающие SIM или меняющие DAS/provisioning.
 
 Кнопка «Прочитать DAS» остаётся отключённой до подтверждения реального транспорта и механизма ожидания завершения SSM.
 
