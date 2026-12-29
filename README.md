@@ -27,6 +27,17 @@ SSM-запрос асинхронный; Injection 7000 проверяет кэ�
 
 Подробности: [docs/DLT-INJECTION-ROUTE.md](docs/DLT-INJECTION-ROUTE.md).
 
+## Read-only SIM/APN и modem diagnostics
+
+В MainApp 018.003.020 дополнительно подтверждены:
+- чтение SIM APN из EF_NCP_IP (file ID `6FE2`) через APDU;
+- OEM RIL-запросы `DATA_PROFILE_LIST` и `DATA_PROFILE_GET`;
+- RIL-интерфейсы `getDataCallList()` и `getLastDataCallFailCause()`.
+
+Это внутренние ATM MainApp/RIL API, а не методы, опубликованные текущим MGU SOME/IP каталогом. Поэтому прямой вызов из JS-приложения пока невозможен и не имитируется. Пароли в диагностический отчёт включать нельзя.
+
+Технический разбор, включая поля отчёта и ограничения интеграции: [docs/READONLY-SIM-APN-MODEM-DIAGNOSTICS.md](docs/READONLY-SIM-APN-MODEM-DIAGNOSTICS.md).
+
 ## MGU API cross-check
 
 - `ProvisioningTelematicECU` (service ID 45212): только `updateProvisioning(cause)`, без output.
@@ -43,7 +54,7 @@ SSM-запрос асинхронный; Injection 7000 проверяет кэ�
 - `STEUERN_PROVISIONING_DATA`;
 - UDS RoutineControl `A020`;
 - `PROVISIONING_RESET`;
-- команды записи или переключения SIM.
+- команды записи профилей, настройки APN или переключения SIM.
 
 Кнопка «Прочитать DAS» остаётся отключённой до подтверждения реального транспорта и механизма ожидания завершения SSM.
 
